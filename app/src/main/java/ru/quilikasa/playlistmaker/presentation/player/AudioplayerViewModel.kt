@@ -1,11 +1,15 @@
 package ru.quilikasa.playlistmaker.presentation.player
 
 import android.media.MediaPlayer
-import android.os.Handler
-import android.os.Looper
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -17,11 +21,11 @@ class AudioplayerViewModel(private val trackUrl: String,
     private val uiStateLiveData = MutableLiveData(PlayerState())
     fun observeUiState(): LiveData<PlayerState> = uiStateLiveData
 
-    private val handler = Handler(Looper.getMainLooper())
-    private val runnable: Runnable = Runnable {
-        updateProgress(formatter.format(mediaPlayer.currentPosition))
-        handler.postDelayed(runnable, 300)
-    }
+    private var timerJob: Job? = null
+
+    private var prepareJob: Job? = null
+    @Volatile
+    private var isPreparing = false
 
     init {
         preparePlayer()
@@ -29,7 +33,7 @@ class AudioplayerViewModel(private val trackUrl: String,
 
     private fun updateState(transform: (PlayerState) -> PlayerState) {
         val current = uiStateLiveData.value ?: PlayerState()
-        uiStateLiveData.postValue(transform(current))
+        uiStateLiveData.value = transform(current)
     }
 
     private fun updatePlayerState(state: Int) =
@@ -39,28 +43,81 @@ class AudioplayerViewModel(private val trackUrl: String,
         updateState { it.copy(progressTime = time) }
 
     private fun preparePlayer() {
-        mediaPlayer.setDataSource(trackUrl)
-        mediaPlayer.prepareAsync()
+        if (isPreparing) return
+        isPreparing = true
+        prepareJob?.cancel()
+
         mediaPlayer.setOnPreparedListener {
+            isPreparing = false
             updatePlayerState(STATE_PREPARED)
         }
         mediaPlayer.setOnCompletionListener {
             updatePlayerState(STATE_PREPARED)
             updateProgress("00:00")
-            handler.removeCallbacks(runnable)
+            timerJob?.cancel()
+        }
+        mediaPlayer.setOnErrorListener { _, what, extra ->
+            isPreparing = false
+            updatePlayerState(STATE_DEFAULT)
+            updateProgress("00:00")
+            timerJob?.cancel()
+            true
+        }
+
+        prepareJob = viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    mediaPlayer.reset()
+                    mediaPlayer.setDataSource(trackUrl)
+                }
+                mediaPlayer.prepareAsync()
+            } catch (e: Exception) {
+                isPreparing = false
+                updatePlayerState(STATE_DEFAULT)
+                updateProgress("00:00")
+            }
         }
     }
 
     private fun startPlayer() {
-        mediaPlayer.start()
-        updatePlayerState(STATE_PLAYING)
-        handler.postDelayed(runnable, 300)
+        val state = uiStateLiveData.value?.playerState
+        if (state != STATE_PREPARED && state != STATE_PAUSED) return
+
+        try {
+            mediaPlayer.start()
+            updatePlayerState(STATE_PLAYING)
+            startTimer()
+        } catch (e: IllegalStateException) {
+            updatePlayerState(STATE_DEFAULT)
+            timerJob?.cancel()
+        }
+    }
+
+    private fun getCurrentPlayerPosition(): String {
+        return formatter.format(mediaPlayer.currentPosition)
+    }
+
+    private fun startTimer() {
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            while (mediaPlayer.isPlaying) {
+                delay(300L)
+                updateProgress(getCurrentPlayerPosition())
+            }
+        }
     }
 
     fun pausePlayer() {
-        mediaPlayer.pause()
-        updatePlayerState(STATE_PAUSED)
-        handler.removeCallbacks(runnable)
+        try {
+            if (mediaPlayer.isPlaying) {
+                mediaPlayer.pause()
+            }
+            updatePlayerState(STATE_PAUSED)
+        } catch (e: IllegalStateException) {
+            updatePlayerState(STATE_DEFAULT)
+        } finally {
+            timerJob?.cancel()
+        }
     }
 
     fun playbackControl() {
@@ -71,13 +128,17 @@ class AudioplayerViewModel(private val trackUrl: String,
             STATE_PREPARED, STATE_PAUSED -> {
                 startPlayer()
             }
+            STATE_DEFAULT -> {
+                preparePlayer()
+            }
         }
     }
 
     override fun onCleared() {
         super.onCleared()
         mediaPlayer.release()
-        handler.removeCallbacks(runnable)
+        timerJob?.cancel()
+        prepareJob?.cancel()
     }
 
     companion object {
