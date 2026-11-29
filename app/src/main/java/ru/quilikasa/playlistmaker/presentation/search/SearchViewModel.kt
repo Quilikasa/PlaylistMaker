@@ -1,11 +1,13 @@
 package ru.quilikasa.playlistmaker.presentation.search
 
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import ru.quilikasa.playlistmaker.domain.api.HistoryInteractor
 import ru.quilikasa.playlistmaker.domain.api.SongsInteractor
 import ru.quilikasa.playlistmaker.domain.models.SearchSongsResult
@@ -23,7 +25,7 @@ class SearchViewModel(private val songsInteractor: SongsInteractor,
 
     private var searchText: String = ""
 
-    private val handler = Handler(Looper.getMainLooper())
+    private var searchJob: Job? = null
 
     init {
         val history = historyInteractor.getTracks()
@@ -32,10 +34,6 @@ class SearchViewModel(private val songsInteractor: SongsInteractor,
         } else {
             updateState(SearchState.History(history))
         }
-    }
-
-    private val searchRunnable = Runnable {
-        searchRequest()
     }
 
     private val songsConsumer = object : SongsInteractor.SongsConsumer {
@@ -52,14 +50,17 @@ class SearchViewModel(private val songsInteractor: SongsInteractor,
         if(newSearchText.isEmpty() || searchText == newSearchText) return
         updateState(SearchState.Loading)
         searchText = newSearchText
-        handler.removeCallbacks(searchRunnable)
-        handler.postDelayed(searchRunnable, SEARCH_DEBOUNCE_DELAY)
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_DELAY)
+            searchRequest()
+        }
     }
 
     fun retrySearch() {
         if(searchText.isEmpty()) return
         updateState(SearchState.Loading)
-        handler.removeCallbacks(searchRunnable)
+        searchJob?.cancel()
         searchRequest()
     }
 
@@ -82,7 +83,6 @@ class SearchViewModel(private val songsInteractor: SongsInteractor,
     }
 
     fun clearSearch() {
-        handler.removeCallbacks(searchRunnable)
         searchText = ""
         val history = historyInteractor.getTracks()
         if (history.isEmpty()) {
@@ -90,10 +90,5 @@ class SearchViewModel(private val songsInteractor: SongsInteractor,
         } else {
             updateState(SearchState.History(history))
         }
-    }
-
-    override fun onCleared() {
-        handler.removeCallbacks(searchRunnable)
-        super.onCleared()
     }
 }

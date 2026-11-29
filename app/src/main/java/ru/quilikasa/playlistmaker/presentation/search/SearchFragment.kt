@@ -2,8 +2,6 @@ package ru.quilikasa.playlistmaker.presentation.search
 
 import android.content.Context.INPUT_METHOD_SERVICE
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -16,8 +14,11 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import ru.quilikasa.playlistmaker.R
 import ru.quilikasa.playlistmaker.domain.models.Track
@@ -38,8 +39,6 @@ class SearchFragment : Fragment()  {
     private lateinit var tracksAdapter: TrackAdapter
     private lateinit var historyAdapter: TrackAdapter
     private val songsViewModel by viewModel<SearchViewModel>()
-
-    private val handler = Handler(Looper.getMainLooper())
 
     private var isClickAllowed = true
 
@@ -138,7 +137,10 @@ class SearchFragment : Fragment()  {
         val current = isClickAllowed
         if (isClickAllowed) {
             isClickAllowed = false
-            handler.postDelayed({ isClickAllowed = true }, CLICK_DEBOUNCE_TOKEN, CLICK_DEBOUNCE_DELAY)
+            lifecycleScope.launch {
+                delay(CLICK_DEBOUNCE_DELAY)
+                isClickAllowed = true
+            }
         }
         return current
     }
@@ -204,13 +206,7 @@ class SearchFragment : Fragment()  {
         searchList.visibility = View.GONE
     }
 
-    override fun onDestroy() {
-        handler.removeCallbacksAndMessages(CLICK_DEBOUNCE_TOKEN)
-        super.onDestroy()
-    }
-
     companion object {
         private const val CLICK_DEBOUNCE_DELAY = 1000L
-        private val CLICK_DEBOUNCE_TOKEN = Any()
     }
 }
