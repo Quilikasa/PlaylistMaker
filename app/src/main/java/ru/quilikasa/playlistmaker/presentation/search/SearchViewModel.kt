@@ -36,16 +36,6 @@ class SearchViewModel(private val songsInteractor: SongsInteractor,
         }
     }
 
-    private val songsConsumer = object : SongsInteractor.SongsConsumer {
-        override fun consume(result: SearchSongsResult) {
-            when(result) {
-                is SearchSongsResult.Success -> updateState(SearchState.Success(result.tracks))
-                is SearchSongsResult.Error -> updateState(SearchState.Error(result.errorCode))
-                is SearchSongsResult.Empty -> updateState((SearchState.EmptySearch))
-            }
-        }
-    }
-
     fun searchDebounce(newSearchText: String) {
         if(newSearchText.isEmpty() || searchText == newSearchText) return
         updateState(SearchState.Loading)
@@ -66,7 +56,18 @@ class SearchViewModel(private val songsInteractor: SongsInteractor,
 
     private fun searchRequest() {
         Log.d("SearchViewModel", "Start searchRequest with text = $searchText")
-        songsInteractor.searchSongs(searchText, songsConsumer)
+
+        viewModelScope.launch {
+            songsInteractor
+                .searchSongs(searchText)
+                .collect { result ->
+                    when(result) {
+                        is SearchSongsResult.Success -> updateState(SearchState.Success(result.tracks))
+                        is SearchSongsResult.Error -> updateState(SearchState.Error(result.errorCode))
+                        is SearchSongsResult.Empty -> updateState((SearchState.EmptySearch))
+                    }
+                }
+        }
     }
 
     private fun updateState(state: SearchState) {
