@@ -1,19 +1,13 @@
 package ru.quilikasa.playlistmaker.domain.impl
 
+import kotlinx.coroutines.flow.Flow
 import ru.quilikasa.playlistmaker.domain.api.SongsInteractor
 import ru.quilikasa.playlistmaker.domain.api.SongsRepository
-import java.util.concurrent.Executors
+import ru.quilikasa.playlistmaker.domain.models.SearchSongsResult
 
 class SongsInteractorImpl(private val repository: SongsRepository) : SongsInteractor {
 
-    private val executor = Executors.newCachedThreadPool()
-
-    override fun searchSongs(
-        trackName: String,
-        consumer: SongsInteractor.SongsConsumer
-    ) {
-        executor.execute {
-            consumer.consume(repository.searchSongs(trackName))
-        }
+    override fun searchSongs(trackName: String): Flow<SearchSongsResult> {
+        return repository.searchSongs(trackName)
     }
 }
