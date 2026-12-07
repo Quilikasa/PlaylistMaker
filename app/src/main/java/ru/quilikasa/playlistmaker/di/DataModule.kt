@@ -1,6 +1,7 @@
 package ru.quilikasa.playlistmaker.di
 
 import android.content.Context
+import androidx.room.Room
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import okhttp3.OkHttpClient
@@ -18,6 +19,7 @@ import ru.quilikasa.playlistmaker.data.dto.TrackDbDto
 import ru.quilikasa.playlistmaker.data.network.ItunesApiService
 import ru.quilikasa.playlistmaker.data.network.RetrofitNetworkClient
 import ru.quilikasa.playlistmaker.data.storage.PrefStorageClient
+import ru.quilikasa.playlistmaker.db.AppDatabase
 
 val dataModule = module {
 
@@ -57,5 +59,10 @@ val dataModule = module {
 
     single<NetworkClient> {
         RetrofitNetworkClient(get())
+    }
+
+    single {
+        Room.databaseBuilder(androidContext(), AppDatabase::class.java, "database.db")
+            .build()
     }
 }
