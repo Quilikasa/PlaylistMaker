@@ -1,4 +1,4 @@
-package ru.quilikasa.playlistmaker.db.entity
+package ru.quilikasa.playlistmaker.data.db.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -6,7 +6,7 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "track_favorites")
 data class TrackEntity (
     @PrimaryKey
-    val id: Long,
+    val trackId: Long,
     val artworkUrl100: String,
     val artworkUrl500: String,
     val trackName: String,
@@ -17,4 +17,6 @@ data class TrackEntity (
     val country: String,
     val trackTimeMillis: Long,
     val previewUrl: String,
+    val viewDate: Long,
+    var isFavorite: Boolean = false,
 )

@@ -27,6 +27,7 @@ class HistoryRepositoryImpl(private val storageClient: StorageClient<TrackDbDto>
     }
 
     override fun getTracks(): List<Track> {
+        //TODO val trackIds = appDatabase.tracksDao().getFavoriteTrackIds()
         return storageClient.getItemList(HISTORY_PREFERENCE_KEY).map { Track(it.trackName, it.artistName,
             it.trackTimeMillis, it.artworkUrl100, it.artworkUrl500, it.trackId, it.collectionName,
             it.releaseDate, it.releaseYear, it.primaryGenreName, it.country, it.previewUrl, it.viewDate) }

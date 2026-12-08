@@ -1,11 +1,11 @@
-package ru.quilikasa.playlistmaker.db.dao
+package ru.quilikasa.playlistmaker.data.db.dao
 
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import ru.quilikasa.playlistmaker.db.entity.TrackEntity
+import ru.quilikasa.playlistmaker.data.db.entity.TrackEntity
 
 @Dao
 interface TracksDao {

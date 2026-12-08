@@ -19,7 +19,7 @@ import ru.quilikasa.playlistmaker.data.dto.TrackDbDto
 import ru.quilikasa.playlistmaker.data.network.ItunesApiService
 import ru.quilikasa.playlistmaker.data.network.RetrofitNetworkClient
 import ru.quilikasa.playlistmaker.data.storage.PrefStorageClient
-import ru.quilikasa.playlistmaker.db.AppDatabase
+import ru.quilikasa.playlistmaker.data.db.AppDatabase
 
 val dataModule = module {
 
