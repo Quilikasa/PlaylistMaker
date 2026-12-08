@@ -12,7 +12,7 @@ import ru.quilikasa.playlistmaker.presentation.settings.SettingsViewModel
 val viewModelModule = module {
 
     viewModel { (trackUrl: String) ->
-        AudioplayerViewModel(trackUrl, get())
+        AudioplayerViewModel(trackUrl, get(), get())
     }
 
     viewModel {
@@ -28,7 +28,7 @@ val viewModelModule = module {
     }
 
     viewModel {
-        FavoritesViewModel()
+        FavoritesViewModel(get())
     }
 
     viewModel {
