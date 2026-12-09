@@ -19,6 +19,6 @@ interface TracksDao {
     @Query("SELECT * FROM track_favorites")
     suspend fun getFavoriteTracks(): List<TrackEntity>
 
-    @Query("SELECT id FROM track_favorites")
+    @Query("SELECT trackId FROM track_favorites")
     suspend fun getFavoriteTrackIds(): List<Long>
 }

@@ -12,11 +12,7 @@ class FavoritesViewModel(private val favoriteInteractor: FavoriteInteractor) : V
     private val uiStateLiveData = MutableLiveData<FavoritesState>()
     fun observeUiState(): LiveData<FavoritesState> = uiStateLiveData
 
-    init {
-        getFavorites()
-    }
-
-    private fun getFavorites() {
+    fun getFavorites() {
         viewModelScope.launch {
             favoriteInteractor
                 .favoriteTracks()

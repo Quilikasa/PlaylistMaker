@@ -82,6 +82,16 @@ class AudioplayerFragment : Fragment() {
 
         val txtTime = view.findViewById<TextView>(R.id.text_time)
 
+        val btnFavorite = view.findViewById<ImageView>(R.id.img_fav)
+        btnFavorite.setOnClickListener {
+            audioPlayerViewModel.onFavoriteClicked(track)
+        }
+        //TODO не работает
+        btnFavorite.setImageResource(
+            if(track.isFavorite) R.drawable.button_fav_true
+            else R.drawable.button_fav_false
+        )
+
         val textTimeTotal = view.findViewById<TextView>(R.id.text_time_total)
         textTimeTotal.text = formatter.format(track.trackTimeMillis)
 
@@ -105,6 +115,13 @@ class AudioplayerFragment : Fragment() {
                 }
             )
             txtTime.text = state.progressTime
+
+            //TODO не работает
+            btnFavorite.setImageResource(
+                if(state.isFavorite) R.drawable.button_fav_true
+                else R.drawable.button_fav_false
+            )
+            track.isFavorite = state.isFavorite
         }
     }
 
