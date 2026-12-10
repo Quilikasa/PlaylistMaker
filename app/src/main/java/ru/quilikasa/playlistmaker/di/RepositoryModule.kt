@@ -15,7 +15,7 @@ import ru.quilikasa.playlistmaker.domain.api.SongsRepository
 val repositoryModule = module {
 
     single<HistoryRepository> {
-        HistoryRepositoryImpl(get(named("StorageClientTrackDbDto")))
+        HistoryRepositoryImpl(get(named("StorageClientTrackDbDto")), get())
     }
 
     single<SettingsRepository> {

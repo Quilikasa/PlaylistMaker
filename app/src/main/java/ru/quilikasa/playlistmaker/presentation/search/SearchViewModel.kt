@@ -28,11 +28,16 @@ class SearchViewModel(private val songsInteractor: SongsInteractor,
     private var searchJob: Job? = null
 
     init {
-        val history = historyInteractor.getTracks()
-        if (history.isEmpty()) {
-            updateState(SearchState.EmptyScreen)
-        } else {
-            updateState(SearchState.History(history))
+        viewModelScope.launch {
+            historyInteractor
+                .getTracks()
+                .collect { result ->
+                    if (result.isEmpty()) {
+                        updateState(SearchState.EmptyScreen)
+                    } else {
+                        updateState(SearchState.History(result))
+                    }
+                }
         }
     }
 
@@ -85,11 +90,16 @@ class SearchViewModel(private val songsInteractor: SongsInteractor,
 
     fun clearSearch() {
         searchText = ""
-        val history = historyInteractor.getTracks()
-        if (history.isEmpty()) {
-            updateState(SearchState.EmptyScreen)
-        } else {
-            updateState(SearchState.History(history))
+        viewModelScope.launch {
+            historyInteractor
+                .getTracks()
+                .collect { result ->
+                    if (result.isEmpty()) {
+                        updateState(SearchState.EmptyScreen)
+                    } else {
+                        updateState(SearchState.History(result))
+                    }
+                }
         }
     }
 }

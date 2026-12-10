@@ -1,11 +1,15 @@
 package ru.quilikasa.playlistmaker.data
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import ru.quilikasa.playlistmaker.App.Companion.HISTORY_PREFERENCE_KEY
+import ru.quilikasa.playlistmaker.data.db.AppDatabase
 import ru.quilikasa.playlistmaker.data.dto.TrackDbDto
 import ru.quilikasa.playlistmaker.domain.api.HistoryRepository
 import ru.quilikasa.playlistmaker.domain.models.Track
 
 class HistoryRepositoryImpl(private val storageClient: StorageClient<TrackDbDto>,
+                            private val appDatabase: AppDatabase
     ) : HistoryRepository {
 
     override fun addTrack(newTrack: Track) {
@@ -27,13 +31,15 @@ class HistoryRepositoryImpl(private val storageClient: StorageClient<TrackDbDto>
         storageClient.addItemList(list, HISTORY_PREFERENCE_KEY)
     }
 
-    override fun getTracks(): List<Track> {
-        //TODO val favoriteTrackIds = appDatabase.tracksDao().getFavoriteTrackIds()
+    override fun getTracks(): Flow<List<Track>> = flow {
+        val favoriteTrackIds = appDatabase.tracksDao().getFavoriteTrackIds()
 
-        return storageClient.getItemList(HISTORY_PREFERENCE_KEY).map { Track(it.trackName, it.artistName,
+        val listTracks = storageClient.getItemList(HISTORY_PREFERENCE_KEY).map { Track(it.trackName, it.artistName,
             it.trackTimeMillis, it.artworkUrl100, it.artworkUrl500, it.trackId, it.collectionName,
             it.releaseDate, it.releaseYear, it.primaryGenreName, it.country, it.previewUrl, it.viewDate,
-            /*favoriteTrackIds.contains(it.trackId)*/) }
+            favoriteTrackIds.contains(it.trackId)) }
+
+        emit(listTracks)
     }
 
     override fun clearTracks() {

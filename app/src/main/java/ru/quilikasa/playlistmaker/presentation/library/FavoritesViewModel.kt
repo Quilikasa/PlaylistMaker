@@ -8,7 +8,6 @@ import kotlinx.coroutines.launch
 import ru.quilikasa.playlistmaker.domain.api.FavoriteInteractor
 
 class FavoritesViewModel(private val favoriteInteractor: FavoriteInteractor) : ViewModel() {
-
     private val uiStateLiveData = MutableLiveData<FavoritesState>()
     fun observeUiState(): LiveData<FavoritesState> = uiStateLiveData
 

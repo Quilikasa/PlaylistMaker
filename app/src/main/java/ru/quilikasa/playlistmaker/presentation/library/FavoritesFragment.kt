@@ -15,7 +15,6 @@ import ru.quilikasa.playlistmaker.presentation.search.TrackAdapter
 
 class FavoritesFragment : Fragment() {
     private val viewModel: FavoritesViewModel by viewModel()
-
     private lateinit var favoritesList: RecyclerView
     private lateinit var tracksAdapter: TrackAdapter
     private lateinit var placeholderView: View
@@ -55,7 +54,6 @@ class FavoritesFragment : Fragment() {
                 }
             }
         }
-
         viewModel.getFavorites()
     }
 
