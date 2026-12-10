@@ -15,14 +15,14 @@ import ru.quilikasa.playlistmaker.domain.models.Track
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-class AudioplayerViewModel(private val trackUrl: String,
+class AudioplayerViewModel(private val track: Track,
                            private val mediaPlayer: MediaPlayer,
                            private val favoriteInteractor: FavoriteInteractor,
 ) : ViewModel() {
 
     private val formatter = SimpleDateFormat("mm:ss", Locale.getDefault())
 
-    private val uiStateLiveData = MutableLiveData(PlayerState())
+    private val uiStateLiveData = MutableLiveData(PlayerState(isFavorite = track.isFavorite))
     fun observeUiState(): LiveData<PlayerState> = uiStateLiveData
 
     private var timerJob: Job? = null
@@ -36,7 +36,7 @@ class AudioplayerViewModel(private val trackUrl: String,
     }
 
     private fun updateState(transform: (PlayerState) -> PlayerState) {
-        val current = uiStateLiveData.value ?: PlayerState()
+        val current = uiStateLiveData.value ?: PlayerState(isFavorite = track.isFavorite)
         uiStateLiveData.value = transform(current)
     }
 
@@ -75,7 +75,7 @@ class AudioplayerViewModel(private val trackUrl: String,
             try {
                 withContext(Dispatchers.IO) {
                     mediaPlayer.reset()
-                    mediaPlayer.setDataSource(trackUrl)
+                    mediaPlayer.setDataSource(track.previewUrl)
                 }
                 mediaPlayer.prepareAsync()
             } catch (e: Exception) {
@@ -141,13 +141,13 @@ class AudioplayerViewModel(private val trackUrl: String,
         }
     }
 
-    fun onFavoriteClicked(track: Track) {
+    fun onFavoriteClicked() {
         viewModelScope.launch {
-            if (track.isFavorite) {
+            if (uiStateLiveData.value?.isFavorite == true) {
                 favoriteInteractor.deleteTrackFromFavorite(track)
                 updateFavorite(false)
             } else {
-                favoriteInteractor.addTrackToFavorite(track)
+                favoriteInteractor.addTrackToFavorite(track.copy(isFavorite = true))
                 updateFavorite(true)
             }
         }

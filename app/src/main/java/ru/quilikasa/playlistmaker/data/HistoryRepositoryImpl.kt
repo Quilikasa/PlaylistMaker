@@ -5,7 +5,8 @@ import ru.quilikasa.playlistmaker.data.dto.TrackDbDto
 import ru.quilikasa.playlistmaker.domain.api.HistoryRepository
 import ru.quilikasa.playlistmaker.domain.models.Track
 
-class HistoryRepositoryImpl(private val storageClient: StorageClient<TrackDbDto>) : HistoryRepository {
+class HistoryRepositoryImpl(private val storageClient: StorageClient<TrackDbDto>,
+    ) : HistoryRepository {
 
     override fun addTrack(newTrack: Track) {
         val track = TrackDbDto(newTrack.trackName, newTrack.artistName, newTrack.trackTimeMillis,
@@ -27,10 +28,12 @@ class HistoryRepositoryImpl(private val storageClient: StorageClient<TrackDbDto>
     }
 
     override fun getTracks(): List<Track> {
-        //TODO val trackIds = appDatabase.tracksDao().getFavoriteTrackIds()
+        //TODO val favoriteTrackIds = appDatabase.tracksDao().getFavoriteTrackIds()
+
         return storageClient.getItemList(HISTORY_PREFERENCE_KEY).map { Track(it.trackName, it.artistName,
             it.trackTimeMillis, it.artworkUrl100, it.artworkUrl500, it.trackId, it.collectionName,
-            it.releaseDate, it.releaseYear, it.primaryGenreName, it.country, it.previewUrl, it.viewDate) }
+            it.releaseDate, it.releaseYear, it.primaryGenreName, it.country, it.previewUrl, it.viewDate,
+            /*favoriteTrackIds.contains(it.trackId)*/) }
     }
 
     override fun clearTracks() {
