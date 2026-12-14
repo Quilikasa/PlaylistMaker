@@ -9,7 +9,6 @@ import ru.quilikasa.playlistmaker.data.db.entity.TrackEntity
 
 @Dao
 interface TracksDao {
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFavoriteTrack(track: TrackEntity)
 
@@ -21,4 +20,7 @@ interface TracksDao {
 
     @Query("SELECT trackId FROM track_favorites")
     suspend fun getFavoriteTrackIds(): List<Long>
+
+    @Query("SELECT * FROM track_favorites WHERE trackId = :id")
+    suspend fun getTrackById(id: Long): TrackEntity?
 }

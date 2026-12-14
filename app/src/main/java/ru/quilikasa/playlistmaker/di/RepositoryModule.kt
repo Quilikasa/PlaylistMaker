@@ -23,7 +23,7 @@ val repositoryModule = module {
     }
 
     single<SongsRepository> {
-        SongsRepositoryImpl(get(), get())
+        SongsRepositoryImpl(get(), get(), get(), get())
     }
 
     factory { TrackDbConvertor() }

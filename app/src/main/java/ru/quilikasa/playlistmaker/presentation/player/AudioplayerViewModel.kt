@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.quilikasa.playlistmaker.domain.api.FavoriteInteractor
+import ru.quilikasa.playlistmaker.domain.api.SongsInteractor
 import ru.quilikasa.playlistmaker.domain.models.Track
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -18,11 +19,12 @@ import java.util.Locale
 class AudioplayerViewModel(private val track: Track,
                            private val mediaPlayer: MediaPlayer,
                            private val favoriteInteractor: FavoriteInteractor,
+                           private val songsInteractor: SongsInteractor,
 ) : ViewModel() {
 
     private val formatter = SimpleDateFormat("mm:ss", Locale.getDefault())
 
-    private val uiStateLiveData = MutableLiveData(PlayerState(isFavorite = track.isFavorite))
+    private val uiStateLiveData = MutableLiveData(PlayerState())
     fun observeUiState(): LiveData<PlayerState> = uiStateLiveData
 
     private var timerJob: Job? = null
@@ -33,10 +35,15 @@ class AudioplayerViewModel(private val track: Track,
 
     init {
         preparePlayer()
+        viewModelScope.launch {
+            songsInteractor.getSongById(track.trackId).collect {
+                updateFavorite(it?.isFavorite ?: false)
+            }
+        }
     }
 
     private fun updateState(transform: (PlayerState) -> PlayerState) {
-        val current = uiStateLiveData.value ?: PlayerState(isFavorite = track.isFavorite)
+        val current = uiStateLiveData.value ?: PlayerState()
         uiStateLiveData.value = transform(current)
     }
 

@@ -7,4 +7,5 @@ interface FavoriteRepository {
     suspend fun addTrackToFavorite(track: Track)
     suspend fun deleteTrackFromFavorite(track: Track)
     fun favoriteTracks(): Flow<List<Track>>
+    suspend fun getFavoriteTrackIds(): List<Long>
 }
