@@ -1,11 +1,16 @@
 package ru.quilikasa.playlistmaker.data
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import ru.quilikasa.playlistmaker.App.Companion.HISTORY_PREFERENCE_KEY
 import ru.quilikasa.playlistmaker.data.dto.TrackDbDto
+import ru.quilikasa.playlistmaker.domain.api.FavoriteRepository
 import ru.quilikasa.playlistmaker.domain.api.HistoryRepository
 import ru.quilikasa.playlistmaker.domain.models.Track
 
-class HistoryRepositoryImpl(private val storageClient: StorageClient<TrackDbDto>) : HistoryRepository {
+class HistoryRepositoryImpl(private val storageClient: StorageClient<TrackDbDto>,
+                            private val favoriteRepository: FavoriteRepository,
+    ) : HistoryRepository {
 
     override fun addTrack(newTrack: Track) {
         val track = TrackDbDto(newTrack.trackName, newTrack.artistName, newTrack.trackTimeMillis,
@@ -14,9 +19,8 @@ class HistoryRepositoryImpl(private val storageClient: StorageClient<TrackDbDto>
             newTrack.previewUrl, newTrack.viewDate)
         val list = storageClient.getItemList(HISTORY_PREFERENCE_KEY).toMutableList()
 
-        if(list.contains(track)) {
-            list.remove(track)
-        }
+        list.removeAll { it.trackId == track.trackId }
+
         list.add(track)
         list.sortByDescending { it.viewDate }
         if(list.size > MAX_HISTORY_SIZE) {
@@ -26,10 +30,15 @@ class HistoryRepositoryImpl(private val storageClient: StorageClient<TrackDbDto>
         storageClient.addItemList(list, HISTORY_PREFERENCE_KEY)
     }
 
-    override fun getTracks(): List<Track> {
-        return storageClient.getItemList(HISTORY_PREFERENCE_KEY).map { Track(it.trackName, it.artistName,
+    override fun getTracks(): Flow<List<Track>> = flow {
+        val favoriteTrackIds = favoriteRepository.getFavoriteTrackIds()
+
+        val listTracks = storageClient.getItemList(HISTORY_PREFERENCE_KEY).map { Track(it.trackName, it.artistName,
             it.trackTimeMillis, it.artworkUrl100, it.artworkUrl500, it.trackId, it.collectionName,
-            it.releaseDate, it.releaseYear, it.primaryGenreName, it.country, it.previewUrl, it.viewDate) }
+            it.releaseDate, it.releaseYear, it.primaryGenreName, it.country, it.previewUrl, it.viewDate,
+            favoriteTrackIds.contains(it.trackId)) }
+
+        emit(listTracks)
     }
 
     override fun clearTracks() {

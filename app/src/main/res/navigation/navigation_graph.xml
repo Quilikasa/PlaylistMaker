@@ -5,6 +5,10 @@
     android:id="@+id/navigation_graph"
     app:startDestination="@id/libraryFragment">
 
+    <action
+        android:id="@+id/action_global_to_audioplayerFragment"
+        app:destination="@id/audioplayerFragment" />
+
     <fragment
         android:id="@+id/searchFragment"
         android:name="ru.quilikasa.playlistmaker.presentation.search.SearchFragment"
