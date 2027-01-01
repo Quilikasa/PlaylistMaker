@@ -100,7 +100,7 @@
             android:id="@+id/img_fav"
             android:layout_width="wrap_content"
             android:layout_height="0dp"
-            android:src="@drawable/button_fav"
+            android:src="@drawable/button_fav_false"
             android:layout_marginTop="38dp"
             app:layout_constraintStart_toEndOf="@+id/img_play"
             app:layout_constraintEnd_toStartOf="@+id/rightBorder"

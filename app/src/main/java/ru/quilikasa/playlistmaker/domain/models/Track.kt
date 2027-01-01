@@ -15,5 +15,6 @@ data class Track(val trackName: String,
     val country: String,
     val previewUrl: String,
     val viewDate: Long,
+    var isFavorite: Boolean = false
     ) : Serializable {
 }

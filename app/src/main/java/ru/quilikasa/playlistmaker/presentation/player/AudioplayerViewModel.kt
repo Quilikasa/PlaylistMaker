@@ -10,11 +10,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ru.quilikasa.playlistmaker.domain.api.FavoriteInteractor
+import ru.quilikasa.playlistmaker.domain.api.SongsInteractor
+import ru.quilikasa.playlistmaker.domain.models.Track
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-class AudioplayerViewModel(private val trackUrl: String,
-                           private val mediaPlayer: MediaPlayer) : ViewModel() {
+class AudioplayerViewModel(private val track: Track,
+                           private val mediaPlayer: MediaPlayer,
+                           private val favoriteInteractor: FavoriteInteractor,
+                           private val songsInteractor: SongsInteractor,
+) : ViewModel() {
 
     private val formatter = SimpleDateFormat("mm:ss", Locale.getDefault())
 
@@ -29,6 +35,11 @@ class AudioplayerViewModel(private val trackUrl: String,
 
     init {
         preparePlayer()
+        viewModelScope.launch {
+            songsInteractor.getSongById(track.trackId).collect {
+                updateFavorite(it?.isFavorite ?: false)
+            }
+        }
     }
 
     private fun updateState(transform: (PlayerState) -> PlayerState) {
@@ -41,6 +52,9 @@ class AudioplayerViewModel(private val trackUrl: String,
 
     private fun updateProgress(time: String) =
         updateState { it.copy(progressTime = time) }
+
+    private fun updateFavorite(isFavorite: Boolean) =
+        updateState { it.copy(isFavorite = isFavorite) }
 
     private fun preparePlayer() {
         if (isPreparing) return
@@ -68,7 +82,7 @@ class AudioplayerViewModel(private val trackUrl: String,
             try {
                 withContext(Dispatchers.IO) {
                     mediaPlayer.reset()
-                    mediaPlayer.setDataSource(trackUrl)
+                    mediaPlayer.setDataSource(track.previewUrl)
                 }
                 mediaPlayer.prepareAsync()
             } catch (e: Exception) {
@@ -130,6 +144,18 @@ class AudioplayerViewModel(private val trackUrl: String,
             }
             STATE_DEFAULT -> {
                 preparePlayer()
+            }
+        }
+    }
+
+    fun onFavoriteClicked() {
+        viewModelScope.launch {
+            if (uiStateLiveData.value?.isFavorite == true) {
+                favoriteInteractor.deleteTrackFromFavorite(track)
+                updateFavorite(false)
+            } else {
+                favoriteInteractor.addTrackToFavorite(track.copy(isFavorite = true))
+                updateFavorite(true)
             }
         }
     }
